@@ -1,0 +1,6 @@
+# secrets: never upload, even encrypted
+group_vars/*/vault.yml
+*.retry
+.vault_pass*
+# local reports can contain IPs; publish cleaned copies later
+reports/
