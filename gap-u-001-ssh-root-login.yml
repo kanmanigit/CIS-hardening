@@ -1,0 +1,30 @@
+---
+# GAP-U-001 | Disable SSH root login | Wazuh check 35659
+- name: GAP-U-001 | Disable SSH root login
+  hosts: linux
+  become: true
+
+  tasks:
+    - name: GAP-U-001 | Safety check - Ansible must not be logging in as root
+      ansible.builtin.assert:
+        that: ansible_user != 'root'
+        fail_msg: "Ansible is connecting as root. Fix the inventory before applying this change."
+
+    - name: GAP-U-001 | Set PermitRootLogin no
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/01-cis-hardening.conf
+        content: |
+          # Managed by Ansible - CIS hardening project
+          # GAP-U-001: disable SSH root login
+          PermitRootLogin no
+        owner: root
+        group: root
+        mode: "0600"
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Restart ssh
+
+  handlers:
+    - name: Restart ssh
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
