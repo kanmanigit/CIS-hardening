@@ -1,0 +1,31 @@
+---
+# CHG-U-001 | Sysmon noise filter (approved 2026-10-01)
+- name: CHG-U-001 | Sysmon noise filter
+  hosts: linux
+  become: true
+
+  tasks:
+    - name: CHG-U-001 | Back up the original Sysmon config (only the first time)
+      ansible.builtin.copy:
+        src: /opt/sysmon/config.xml
+        dest: /root/sysmon-config.original.xml
+        remote_src: true
+        force: false
+        mode: "0600"
+
+    - name: CHG-U-001 | Create /etc/sysmon
+      ansible.builtin.file:
+        path: /etc/sysmon
+        state: directory
+        mode: "0700"
+
+    - name: CHG-U-001 | Deploy the filtered config
+      ansible.builtin.copy:
+        src: files/sysmon-config.xml
+        dest: /etc/sysmon/sysmon-config.xml
+        mode: "0600"
+      notify: Apply Sysmon config
+
+  handlers:
+    - name: Apply Sysmon config
+      ansible.builtin.command: sysmon -c /etc/sysmon/sysmon-config.xml

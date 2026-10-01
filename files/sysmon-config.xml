@@ -1,0 +1,45 @@
+<Sysmon schemaversion="4.70">
+  <EventFiltering>
+    <!-- Event 1: process started -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessCreate onmatch="exclude">
+        <Rule groupRelation="and"><Image condition="is">/usr/bin/groups</Image><ParentImage condition="is">/usr/bin/bash</ParentImage></Rule>
+        <Rule groupRelation="and"><Image condition="is">/usr/bin/locale-check</Image><ParentImage condition="is">/usr/bin/bash</ParentImage></Rule>
+        <Rule groupRelation="and"><Image condition="is">/usr/bin/dircolors</Image><ParentImage condition="is">/usr/bin/bash</ParentImage></Rule>
+        <Rule groupRelation="and"><Image condition="is">/usr/bin/mesg</Image><ParentImage condition="is">/usr/bin/bash</ParentImage></Rule>
+        <Rule groupRelation="and"><Image condition="is">/usr/bin/dirname</Image><CommandLine condition="is">dirname /usr/bin/lesspipe</CommandLine></Rule>
+        <Rule groupRelation="and"><Image condition="is">/usr/bin/basename</Image><ParentImage condition="is">/usr/bin/dash</ParentImage></Rule>
+        <!-- CHG-U-001: MicroK8s helpers, Kubernetes DNS, snap helper -->
+        <Image condition="begin with">/snap/microk8s/</Image>
+        <Image condition="is">/coredns</Image>
+        <Image condition="is">/usr/lib/snapd/snapctl</Image>
+      </ProcessCreate>
+    </RuleGroup>
+    <!-- Event 3: network connection -->
+    <RuleGroup name="" groupRelation="or">
+      <NetworkConnect onmatch="exclude">
+        <Image condition="is">/usr/lib/systemd/systemd-timesyncd</Image>
+        <!-- CHG-U-001 -->
+        <Image condition="begin with">/snap/microk8s/</Image>
+        <Image condition="is">/coredns</Image>
+      </NetworkConnect>
+    </RuleGroup>
+    <!-- Event 5: process ended - CHG-U-001 option B: only security tools and risky locations -->
+    <RuleGroup name="" groupRelation="or">
+      <ProcessTerminate onmatch="include">
+        <Image condition="begin with">/var/ossec/bin/</Image>
+        <Image condition="end with">/auditd</Image>
+        <Image condition="end with">/sshd</Image>
+        <Image condition="begin with">/tmp/</Image>
+        <Image condition="begin with">/var/tmp/</Image>
+        <Image condition="begin with">/dev/shm/</Image>
+        <Image condition="begin with">/home/</Image>
+      </ProcessTerminate>
+    </RuleGroup>
+    <!-- unchanged -->
+    <RuleGroup name="" groupRelation="or"><RawAccessRead onmatch="include"/></RuleGroup>
+    <RuleGroup name="" groupRelation="or"><ProcessAccess onmatch="exclude"/></RuleGroup>
+    <RuleGroup name="" groupRelation="or"><FileCreate onmatch="exclude"/></RuleGroup>
+    <RuleGroup name="" groupRelation="or"><FileDelete onmatch="exclude"/></RuleGroup>
+  </EventFiltering>
+</Sysmon>
