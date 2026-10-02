@@ -1,0 +1,31 @@
+---
+# GAP-U-005 | No empty passwords (remove nullok from pam_unix) | Wazuh 35690
+- name: GAP-U-005 | No empty passwords
+  hosts: linux
+  become: true
+
+  tasks:
+    - name: GAP-U-005 | Safety check - find accounts with an empty password
+      ansible.builtin.shell: awk -F':' '($2 == "") {print $1}' /etc/shadow
+      register: empty_pw
+      changed_when: false
+      check_mode: false
+
+    - name: GAP-U-005 | Stop if any account has an empty password
+      ansible.builtin.assert:
+        that: empty_pw.stdout | length == 0
+        fail_msg: "These accounts have an empty password and would be locked out: {{ empty_pw.stdout_lines }}. Set a password first (sudo passwd NAME)."
+        success_msg: "No accounts with empty passwords - safe to continue."
+
+    - name: GAP-U-005 | Remove nullok from the pam_unix profile
+      ansible.builtin.replace:
+        path: /usr/share/pam-configs/unix
+        regexp: '\s+nullok\b'
+        replace: ''
+      notify: Rebuild PAM config
+
+  handlers:
+    - name: Rebuild PAM config
+      ansible.builtin.command: pam-auth-update --enable unix
+      environment:
+        DEBIAN_FRONTEND: noninteractive
