@@ -1,0 +1,38 @@
+- name: GAP-U-003 | Install and enable auditd with boot-time auditing
+  hosts: linux
+  become: true
+  tasks:
+    - name: Install auditd and plugins
+      ansible.builtin.apt:
+        name: [auditd, audispd-plugins]
+        state: present
+        update_cache: true
+
+    - name: Enable and start auditd
+      ansible.builtin.service:
+        name: auditd
+        state: started
+        enabled: true
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    - name: Add audit boot parameters (drop-in, keeps existing values)
+      ansible.builtin.copy:
+        dest: /etc/default/grub.d/99-cis-audit.cfg
+        content: |
+          # GAP-U-003 (CIS 6.2.1.3 / 6.2.1.4) managed by Ansible
+          GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX audit=1 audit_backlog_limit=8192"
+        owner: root
+        group: root
+        mode: "0644"
+      notify:
+        - Update grub
+        - Reboot
+
+  handlers:
+    - name: Update grub
+      ansible.builtin.command: update-grub
+
+    - name: Reboot
+      ansible.builtin.reboot:
+        reboot_timeout: 600
+        msg: "Reboot for GAP-U-003 audit boot parameters"
