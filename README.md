@@ -7,11 +7,18 @@ Homelab project: harden a **Windows 11** and an **Ubuntu 24.04** host toward CIS
 📄 **Full project report:** [docs/CIS_Hardening_Ansible_Project_Report.pdf](docs/CIS_Hardening_Ansible_Project_Report.pdf)
 
 ## Results so far
-| Gap | Host | Wazuh check | Before | After |
-|---|---|---|---|---|
-| GAP-U-001 Disable SSH root login | Ubuntu 24.04 | 35659 | Failed | ✅ Passed |
-| GAP-W-002 Turn off LLMNR | Windows 11 | 26193 | Failed | ✅ Passed |
 
+| Gap | Fix | Wazuh check | Result |
+|---|---|---|---|
+| GAP-U-001 | Block SSH root login | 35659 | ✅ Passed |
+| GAP-U-005 | Remove `nullok` (no empty passwords) | 35690 | ✅ Passed |
+| GAP-U-003 | Install + enable auditd, `audit=1` boot params | 35723–35726 | ✅ Passed |
+| GAP-W-002 | Disable LLMNR | 26193 | ✅ Passed |
+| CHG-U-001 | Sysmon noise filter (disk-full fix) | — | ✅ ~83% less log volume |
+
+**Ubuntu score:** 50% → 49%. Installing auditd turned 25 "Not applicable"
+audit checks into scored checks (+8 passed, +17 failed). More checks are now
+being measured; the audit-rules follow-up is GAP-U-022.
 Baseline: Windows 11 **26%** (123 passed / 350 failed) · Ubuntu **50%** (119 passed / 118 failed)
 
 ## Tools
